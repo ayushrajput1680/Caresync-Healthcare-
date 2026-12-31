@@ -1,5 +1,6 @@
-# Local databases & artifacts
+# Local databases & streaming drop files
 local/*.db
+data/stream_landing/
 *.sqlite
 *.sqlite3
 

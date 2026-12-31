@@ -85,13 +85,15 @@ medflow_lakehouse/
 │   └── generate_sample_data.py      # Reproducible synthetic healthcare data generator
 ├── local/
 │   ├── run_local_pipeline.py        # Zero-dependency SQLite Medallion runner
+│   ├── stream_simulator.py          # Live micro-batch streaming simulator + checkpoints
 │   ├── build_dashboard.py           # Generates interactive Gold HTML dashboard
 │   └── medflow_dashboard.html       # Rendered dashboard preview (Chart.js)
 ├── notebooks/
 │   ├── 01_bronze_ingest.py          # Raw -> Bronze (idempotent + audit logging)
 │   ├── 02_silver_transform.py       # Pure SQL dedup + FULL / APPEND / MERGE
 │   ├── 03_gold_models.py            # Curated Gold KPI tables + audit logging
-│   └── 04_data_quality.py           # Fail-fast SQL assertions + audit logging
+│   ├── 04_data_quality.py           # Fail-fast SQL assertions + audit logging
+│   └── 05_streaming_bronze_autoloader.py # Auto Loader (cloudFiles) Structured Streaming
 ├── sql/
 │   ├── 01_catalog_setup.sql         # Unity Catalog schemas & ops.pipeline_audit DDL
 │   └── 02_gold_analytics.sql        # Ready-to-run BI & KPI queries
@@ -128,6 +130,12 @@ python local/build_dashboard.py
 ```
 
 Open `local/medflow_dashboard.html` in a browser to view the interactive Gold analytics report.
+
+### Option A2 — Run Live Micro-Batch Streaming Demo Locally
+```powershell
+python local/stream_simulator.py --batches 3 --events-per-batch 15 --interval 0.5
+```
+Drops live encounter CSV micro-batches into `data/stream_landing/encounters/`, tracks processed files in `ops_stream_checkpoint`, and appends into `bronze_encounters_stream` and `silver_encounters` (`+45` events verified across 3 checkpoints).
 
 ### Option B — Deploy & Run on AWS + Databricks
 1. Copy `.env.example` to `.env` for local reference and set your workspace host in `databricks.yml`.
