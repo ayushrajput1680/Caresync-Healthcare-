@@ -3,9 +3,9 @@ bundle:
 
 variables:
   catalog_name:
-    default: medflow
+    default: workspace
   s3_source_root:
-    default: s3://yt-data-pipeline-bronze-ap/medflow/raw
+    default: /Volumes/workspace/raw/medflow_files
   batch_name:
     default: initial
 
@@ -50,4 +50,4 @@ targets:
     mode: development
     default: true
     workspace:
-      host: https://<your-workspace>.cloud.databricks.com
+      host: https://dbc-b50bd1b9-dfc9.cloud.databricks.com

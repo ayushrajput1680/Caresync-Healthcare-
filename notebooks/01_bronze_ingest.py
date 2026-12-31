@@ -64,17 +64,17 @@ for tbl in TABLES:
             .option("inferSchema", "true")
             .load(src_path)
         )
+        out_df = (
+            df.withColumn("_batch_name", F.lit(batch_name))
+              .withColumn("_source_file", F.lit(src_path))
+              .withColumn("_ingested_at", F.current_timestamp())
+        )
+        row_count = out_df.count()
     except Exception:
         print(f"[SKIP] {tbl}: {src_path} not present in batch '{batch_name}'.")
         log_audit(tbl, 0, "SKIPPED_MISSING_FILE")
         continue
 
-    out_df = (
-        df.withColumn("_batch_name", F.lit(batch_name))
-          .withColumn("_source_file", F.lit(src_path))
-          .withColumn("_ingested_at", F.current_timestamp())
-    )
-    row_count = out_df.count()
     out_df.write.mode("append").option("mergeSchema", "true").saveAsTable(target)
     log_audit(tbl, row_count, "SUCCESS")
     print(f"[OK] {tbl}: appended {row_count:,} rows -> {target}")
