@@ -34,5 +34,5 @@
 7. **How do you test a Databricks project without paying for cloud clusters on every commit?**
    - I built `local/run_local_pipeline.py` (SQLite mirror of the Medallion logic) and `tests/test_pipeline.py` (9 automated tests covering counts, `MERGE` updates, financial invariants, orphan keys, audit logging, and idempotency) wired into `.github/workflows/ci.yml`.
 
-8. **What would you add next for production scale?**
-   - **Databricks Auto Loader (`cloudFiles`)** for incremental S3 file discovery at scale, **Unity Catalog Row/Column Masking** for PII/PHI (`patient` names, DOB), **SCD Type 2** history on `patients` if point-in-time reporting is required, and **Z-ORDER / Liquid Clustering** on `service_date` and `clinic_id`.
+8. **What about real-time streaming / production scale?**
+   - I included **Databricks Auto Loader (`cloudFiles`) + Structured Streaming** in `notebooks/05_streaming_bronze_autoloader.py` (supports both `availableNow=True` and continuous `processingTime="30 seconds"`) plus a local checkpointed simulator in `local/stream_simulator.py`. Next steps for enterprise scale: **Unity Catalog Row/Column Masking** for PII/PHI, **SCD Type 2** history on `patients`, and **Liquid Clustering** on `service_date` and `clinic_id`.

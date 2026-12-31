@@ -1,6 +1,6 @@
 # MedFlow Lakehouse
 
-End-to-end healthcare data engineering platform built on **AWS S3**, **Databricks Unity Catalog**, **Delta Lake**, and **Databricks SQL** using the **Medallion Architecture (Bronze → Silver → Gold)** — complete with batch-level idempotency, end-to-end audit logging, fail-fast data quality checks, automated tests, GitHub Actions CI, and a local SQLite execution mode.
+End-to-end **hybrid Batch + Streaming** healthcare data engineering platform built on **AWS S3**, **Databricks Unity Catalog**, **Delta Lake**, **Auto Loader (Structured Streaming)**, and **Databricks SQL** using the **Medallion Architecture (Bronze → Silver → Gold)** — complete with batch-level idempotency, end-to-end audit logging, fail-fast data quality checks, automated tests, GitHub Actions CI, and a local SQLite execution mode.
 
 ---
 
