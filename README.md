@@ -60,9 +60,9 @@ medflow_lakehouse/
 │   └── run_local_pipeline.py        # Zero-dependency local SQLite E2E runner
 ├── notebooks/
 │   ├── 01_bronze_ingest.py          # S3 -> Bronze Delta ingestion with audit metadata
-│   ├── 02_silver_transform.py       # Cleaning, deduplication & FULL/APPEND/MERGE logic
-│   ├── 03_gold_models.py            # Curated Gold analytical models
-│   └── 04_data_quality.py           # Automated data quality gate
+│   ├── 02_silver_transform.py       # Pure Databricks SQL: ROW_NUMBER dedup + MERGE/APPEND/FULL
+│   ├── 03_gold_models.py            # Curated Gold analytical models (Databricks SQL)
+│   └── 04_data_quality.py           # Automated data quality gate (SQL assertions)
 ├── sql/
 │   ├── 01_catalog_setup.sql         # Unity Catalog schemas & ops.pipeline_audit DDL
 │   └── 02_gold_analytics.sql        # Ready-to-run KPI & BI queries

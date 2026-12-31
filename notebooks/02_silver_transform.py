@@ -1,9 +1,10 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # 02 — Silver Transformation (Clean, Deduplicate, Delta MERGE)
-# MAGIC - `clinics`, `physicians`: **FULL** overwrite
-# MAGIC - `patients`, `claims`: **MERGE** (deduped by latest `updated_at`)
-# MAGIC - `encounters`: **APPEND** (deduped by `encounter_id`)
+# MAGIC # 02 — Silver Transformation (Pure Databricks SQL)
+# MAGIC Cleans, deduplicates (via `ROW_NUMBER()`), and loads Bronze → Silver using standard **Databricks SQL**:
+# MAGIC - `clinics`, `physicians`: **FULL** (`CREATE OR REPLACE TABLE`)
+# MAGIC - `patients`, `claims`: **MERGE** (`MERGE INTO ... WHEN MATCHED / WHEN NOT MATCHED`)
+# MAGIC - `encounters`: **APPEND** (`INSERT INTO ... WHERE NOT EXISTS`)
 
 # COMMAND ----------
 
@@ -11,10 +12,6 @@ dbutils.widgets.text("catalog_name", "medflow")
 dbutils.widgets.text("batch_name", "initial")
 
 # COMMAND ----------
-
-from delta.tables import DeltaTable
-from pyspark.sql import functions as F
-from pyspark.sql.window import Window
 
 catalog_name = dbutils.widgets.get("catalog_name").strip()
 batch_name   = dbutils.widgets.get("batch_name").strip()
@@ -30,35 +27,67 @@ CONFIG = [
 ]
 
 for tbl, mode, pk, order_col in CONFIG:
-    bronze_df = (
-        spark.read.table(f"{catalog_name}.bronze.{tbl}")
-        .filter(F.col("_batch_name") == batch_name)
-    )
-    if bronze_df.rdd.isEmpty():
-        print(f"No rows for {tbl} in batch '{batch_name}'.")
+    bronze_tbl = f"{catalog_name}.bronze.{tbl}"
+    silver_tbl = f"{catalog_name}.silver.{tbl}"
+
+    row_count = spark.sql(
+        f"SELECT COUNT(*) AS cnt FROM {bronze_tbl} WHERE _batch_name = '{batch_name}'"
+    ).collect()[0]["cnt"]
+    if row_count == 0:
+        print(f"Skipping {tbl}: no rows in batch '{batch_name}'.")
         continue
 
-    # Deduplicate within the incoming batch
-    w = Window.partitionBy(pk).orderBy(F.col(order_col).desc_nulls_last(), F.col("_ingested_at").desc())
-    clean_df = (
-        bronze_df
-        .filter(F.col(pk).isNotNull())
-        .withColumn("_rn", F.row_number().over(w))
-        .filter(F.col("_rn") == 1)
-        .drop("_rn")
-        .withColumn("_silver_updated_at", F.current_timestamp())
-    )
+    # Stage deduplicated batch as a temporary SQL view
+    spark.sql(f"""
+        CREATE OR REPLACE TEMP VIEW stg_{tbl} AS
+        SELECT * EXCEPT (_rn), current_timestamp() AS _silver_updated_at
+        FROM (
+            SELECT
+                *,
+                ROW_NUMBER() OVER (
+                    PARTITION BY {pk}
+                    ORDER BY {order_col} DESC, _ingested_at DESC
+                ) AS _rn
+            FROM {bronze_tbl}
+            WHERE _batch_name = '{batch_name}'
+              AND {pk} IS NOT NULL
+        )
+        WHERE _rn = 1
+    """)
 
-    target = f"{catalog_name}.silver.{tbl}"
-    if mode == "FULL" or not spark.catalog.tableExists(target):
-        clean_df.write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(target)
+    table_exists = spark.catalog.tableExists(silver_tbl)
+
+    if mode == "FULL" or not table_exists:
+        spark.sql(f"""
+            CREATE OR REPLACE TABLE {silver_tbl} AS
+            SELECT * FROM stg_{tbl}
+        """)
+
     elif mode == "APPEND":
-        existing_keys = spark.read.table(target).select(pk)
-        new_rows = clean_df.join(existing_keys, on=pk, how="left_anti")
-        new_rows.write.mode("append").option("mergeSchema", "true").saveAsTable(target)
-    elif mode == "MERGE":
-        DeltaTable.forName(spark, target).alias("t").merge(
-            clean_df.alias("s"), f"t.{pk} = s.{pk}"
-        ).whenMatchedUpdateAll().whenNotMatchedInsertAll().execute()
+        spark.sql(f"""
+            INSERT INTO {silver_tbl}
+            SELECT s.*
+            FROM stg_{tbl} s
+            WHERE NOT EXISTS (
+                SELECT 1 FROM {silver_tbl} t WHERE t.{pk} = s.{pk}
+            )
+        """)
 
-    print(f"Processed {tbl} -> {target} ({mode})")
+    elif mode == "MERGE":
+        cols = [f.name for f in spark.table(f"stg_{tbl}").schema.fields]
+        update_set = ", ".join([f"t.{c} = s.{c}" for c in cols if c != pk])
+        insert_cols = ", ".join(cols)
+        insert_vals = ", ".join([f"s.{c}" for c in cols])
+
+        spark.sql(f"""
+            MERGE INTO {silver_tbl} AS t
+            USING stg_{tbl} AS s
+            ON t.{pk} = s.{pk}
+            WHEN MATCHED THEN UPDATE SET {update_set}
+            WHEN NOT MATCHED THEN INSERT ({insert_cols}) VALUES ({insert_vals})
+        """)
+
+    else:
+        raise ValueError(f"Unsupported load mode: {mode}")
+
+    print(f"Processed {tbl} -> {silver_tbl} ({mode}, SQL)")
