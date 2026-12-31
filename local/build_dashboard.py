@@ -166,10 +166,11 @@ def render_html(data: dict) -> str:
   }}
   .kpis {{
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    grid-template-columns: repeat(4, 1fr);
     gap: 16px;
     margin-bottom: 24px;
   }}
+  @media (max-width: 900px) {{ .kpis {{ grid-template-columns: repeat(2, 1fr); }} }}
   .kpi {{
     background: var(--card);
     border: 1px solid var(--border);
@@ -180,10 +181,11 @@ def render_html(data: dict) -> str:
   .kpi-value {{ font-size: 1.6rem; font-weight: 700; margin-top: 6px; }}
   .grid {{
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    grid-template-columns: repeat(2, 1fr);
     gap: 18px;
     margin-bottom: 24px;
   }}
+  @media (max-width: 960px) {{ .grid {{ grid-template-columns: 1fr; }} }}
   .card {{
     background: var(--card);
     border: 1px solid var(--border);
@@ -267,7 +269,7 @@ const baseOpts = {{
   plugins: {{ legend: {{ labels: {{ color: "#d1d5db" }} }} }},
   scales: {{
     x: {{ ticks: {{ color: "#9ca3af" }}, grid: {{ color: "#1f2937" }} }},
-    y: {{ ticks: {{ color: "#9ca3af" }}, grid: {{ color: "#1f2937" }} }},
+    y: {{ beginAtZero: true, ticks: {{ color: "#9ca3af" }}, grid: {{ color: "#1f2937" }} }},
   }},
 }};
 
@@ -299,9 +301,9 @@ new Chart(document.getElementById("specialtyChart"), {{
   type: "bar",
   data: {{
     labels: DATA.by_specialty.map(s => s.specialty),
-    datasets: [{{ label: "Encounters", data: DATA.by_specialty.map(s => s.encounters), backgroundColor: "#a78bfa" }}],
+    datasets: [{{ label: "Encounters", data: DATA.by_specialty.map(s => Number(s.encounters)), backgroundColor: "#a78bfa", borderRadius: 6 }}],
   }},
-  options: {{ ...baseOpts, indexAxis: "y" }},
+  options: baseOpts,
 }});
 
 new Chart(document.getElementById("payerChart"), {{
