@@ -1,10 +1,12 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # 02 — Silver Transformation (Pure Databricks SQL)
+# MAGIC # 02 — Silver Transformation (Pure Databricks SQL + Audit Logging)
 # MAGIC Cleans, deduplicates (via `ROW_NUMBER()`), and loads Bronze → Silver using standard **Databricks SQL**:
 # MAGIC - `clinics`, `physicians`: **FULL** (`CREATE OR REPLACE TABLE`)
 # MAGIC - `patients`, `claims`: **MERGE** (`MERGE INTO ... WHEN MATCHED / WHEN NOT MATCHED`)
 # MAGIC - `encounters`: **APPEND** (`INSERT INTO ... WHERE NOT EXISTS`)
+# MAGIC
+# MAGIC Every table execution is logged to `ops.pipeline_audit`.
 
 # COMMAND ----------
 
@@ -13,10 +15,19 @@ dbutils.widgets.text("batch_name", "initial")
 
 # COMMAND ----------
 
+import uuid
+
 catalog_name = dbutils.widgets.get("catalog_name").strip()
 batch_name   = dbutils.widgets.get("batch_name").strip()
+run_id       = f"dbr-silver-{uuid.uuid4().hex[:8]}"
 
 spark.sql(f"CREATE SCHEMA IF NOT EXISTS {catalog_name}.silver")
+
+def log_audit(table_name: str, mode: str, rows: int, status: str) -> None:
+    spark.sql(f"""
+        INSERT INTO {catalog_name}.ops.pipeline_audit
+        VALUES ('{run_id}', 'SILVER', '{table_name}', '{mode}', {rows}, '{status}', current_timestamp())
+    """)
 
 CONFIG = [
     ("clinics",    "FULL",   "clinic_id",    "updated_at"),
@@ -34,10 +45,10 @@ for tbl, mode, pk, order_col in CONFIG:
         f"SELECT COUNT(*) AS cnt FROM {bronze_tbl} WHERE _batch_name = '{batch_name}'"
     ).collect()[0]["cnt"]
     if row_count == 0:
-        print(f"Skipping {tbl}: no rows in batch '{batch_name}'.")
+        print(f"[SKIP] {tbl}: no rows in batch '{batch_name}'.")
+        log_audit(tbl, mode, 0, "SKIPPED_EMPTY")
         continue
 
-    # Stage deduplicated batch as a temporary SQL view
     spark.sql(f"""
         CREATE OR REPLACE TEMP VIEW stg_{tbl} AS
         SELECT * EXCEPT (_rn), current_timestamp() AS _silver_updated_at
@@ -58,21 +69,14 @@ for tbl, mode, pk, order_col in CONFIG:
     table_exists = spark.catalog.tableExists(silver_tbl)
 
     if mode == "FULL" or not table_exists:
-        spark.sql(f"""
-            CREATE OR REPLACE TABLE {silver_tbl} AS
-            SELECT * FROM stg_{tbl}
-        """)
-
+        spark.sql(f"CREATE OR REPLACE TABLE {silver_tbl} AS SELECT * FROM stg_{tbl}")
     elif mode == "APPEND":
         spark.sql(f"""
             INSERT INTO {silver_tbl}
             SELECT s.*
             FROM stg_{tbl} s
-            WHERE NOT EXISTS (
-                SELECT 1 FROM {silver_tbl} t WHERE t.{pk} = s.{pk}
-            )
+            WHERE NOT EXISTS (SELECT 1 FROM {silver_tbl} t WHERE t.{pk} = s.{pk})
         """)
-
     elif mode == "MERGE":
         cols = [f.name for f in spark.table(f"stg_{tbl}").schema.fields]
         update_set = ", ".join([f"t.{c} = s.{c}" for c in cols if c != pk])
@@ -86,8 +90,9 @@ for tbl, mode, pk, order_col in CONFIG:
             WHEN MATCHED THEN UPDATE SET {update_set}
             WHEN NOT MATCHED THEN INSERT ({insert_cols}) VALUES ({insert_vals})
         """)
-
     else:
         raise ValueError(f"Unsupported load mode: {mode}")
 
-    print(f"Processed {tbl} -> {silver_tbl} ({mode}, SQL)")
+    staged_cnt = spark.table(f"stg_{tbl}").count()
+    log_audit(tbl, mode, staged_cnt, "SUCCESS")
+    print(f"[OK] {tbl} -> {silver_tbl} ({mode}, rows={staged_cnt:,})")

@@ -1,10 +1,14 @@
 """Unit & integration tests for MedFlow Lakehouse local warehouse."""
 
 import sqlite3
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
-DB_PATH = Path(__file__).resolve().parents[1] / "local" / "medflow_local.db"
+ROOT = Path(__file__).resolve().parents[1]
+DB_PATH = ROOT / "local" / "medflow_local.db"
+RUNNER = ROOT / "local" / "run_local_pipeline.py"
 
 
 class TestMedFlowWarehouse(unittest.TestCase):
@@ -48,6 +52,34 @@ class TestMedFlowWarehouse(unittest.TestCase):
             "SELECT COUNT(*) FROM silver_claims WHERE CAST(billed_amount AS REAL) < 0 OR CAST(paid_amount AS REAL) < 0"
         ).fetchone()[0]
         self.assertEqual(bad, 0)
+
+    def test_paid_never_exceeds_billed(self):
+        bad = self.conn.execute(
+            "SELECT COUNT(*) FROM silver_claims WHERE CAST(paid_amount AS REAL) > CAST(billed_amount AS REAL)"
+        ).fetchone()[0]
+        self.assertEqual(bad, 0)
+
+    def test_gold_no_orphan_clinics(self):
+        orphans = self.conn.execute(
+            """
+            SELECT COUNT(*) FROM gold_clinic_revenue_daily g
+            LEFT JOIN silver_clinics c ON g.clinic_id = CAST(c.clinic_id AS INTEGER)
+            WHERE c.clinic_id IS NULL
+            """
+        ).fetchone()[0]
+        self.assertEqual(orphans, 0)
+
+    def test_audit_log_records_success(self):
+        cnt = self.conn.execute(
+            "SELECT COUNT(*) FROM ops_pipeline_audit WHERE status = 'SUCCESS'"
+        ).fetchone()[0]
+        self.assertGreaterEqual(cnt, 8)
+
+    def test_incremental_rerun_is_idempotent(self):
+        before = self.conn.execute("SELECT COUNT(*) FROM silver_encounters").fetchone()[0]
+        subprocess.run([sys.executable, str(RUNNER), "--batch", "incremental"], check=True, stdout=subprocess.DEVNULL)
+        after = self.conn.execute("SELECT COUNT(*) FROM silver_encounters").fetchone()[0]
+        self.assertEqual(before, after, "Re-running incremental batch must not create duplicate encounters")
 
 
 if __name__ == "__main__":

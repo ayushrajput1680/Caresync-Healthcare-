@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MedFlow Lakehouse — Gold Analytics Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0b1120;
+    --card: #111827;
+    --border: #1f2937;
+    --text: #e5e7eb;
+    --muted: #9ca3af;
+    --accent: #38bdf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 24px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  h1 { margin: 0; font-size: 1.5rem; font-weight: 700; }
+  .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+  .badge {
+    background: rgba(52, 211, 153, 0.14);
+    color: var(--green);
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .kpi-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi-value { font-size: 1.6rem; font-weight: 700; margin-top: 6px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    gap: 18px;
+    margin-bottom: 24px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .card h2 { margin: 0 0 14px; font-size: 1rem; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; }
+  canvas { max-height: 280px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>MedFlow Lakehouse — Gold Analytics</h1>
+    <div class="subtitle">AWS S3 &middot; Databricks Unity Catalog &middot; Delta Lake (Bronze &rarr; Silver &rarr; Gold)</div>
+  </div>
+  <span class="badge">Data Quality: 5 / 5 PASS</span>
+</header>
+
+<section class="kpis" id="kpis"></section>
+
+<section class="grid">
+  <div class="card">
+    <h2>Daily Billing vs. Collected Revenue</h2>
+    <canvas id="dailyChart"></canvas>
+  </div>
+  <div class="card">
+    <h2>Top 10 Clinics by Total Billed</h2>
+    <canvas id="clinicChart"></canvas>
+  </div>
+  <div class="card">
+    <h2>Encounters by Medical Specialty</h2>
+    <canvas id="specialtyChart"></canvas>
+  </div>
+  <div class="card">
+    <h2>Revenue by Payer</h2>
+    <canvas id="payerChart"></canvas>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Top 10 Patients by Outstanding Balance</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th><th>Patient</th><th>City</th><th>Payer</th>
+        <th class="num">Visits</th><th class="num">Billed</th><th class="num">Outstanding</th>
+      </tr>
+    </thead>
+    <tbody id="balanceRows"></tbody>
+  </table>
+</section>
+
+<script>
+const DATA = {"kpi": {"clinics": 20, "physicians": 100, "patients": 1003, "encounters": 3120, "total_billed": 29256949.5, "total_paid": 17811177.78, "outstanding": 11445771.72, "collection_pct": 60.9}, "top_clinics": [{"name": "Kolkata Clinic 2", "city": "Kolkata", "billed": 1629004.91, "paid": 987595.19, "encounters": 170}, {"name": "Jaipur Clinic 1", "city": "Jaipur", "billed": 1598864.01, "paid": 1028353.42, "encounters": 160}, {"name": "Mumbai Clinic 2", "city": "Mumbai", "billed": 1597953.74, "paid": 977632.28, "encounters": 166}, {"name": "Chennai Clinic 2", "city": "Chennai", "billed": 1595717.39, "paid": 936908.74, "encounters": 178}, {"name": "Delhi Clinic 2", "city": "Delhi", "billed": 1594016.48, "paid": 985475.11, "encounters": 169}, {"name": "Pune Clinic 1", "city": "Pune", "billed": 1535529.36, "paid": 1000054.37, "encounters": 154}, {"name": "Mumbai Clinic 1", "city": "Mumbai", "billed": 1525168.55, "paid": 892069.71, "encounters": 164}, {"name": "Bengaluru Clinic 2", "city": "Bengaluru", "billed": 1514434.14, "paid": 854721.45, "encounters": 154}, {"name": "Jaipur Clinic 2", "city": "Jaipur", "billed": 1511246.09, "paid": 825312.15, "encounters": 162}, {"name": "Chennai Clinic 1", "city": "Chennai", "billed": 1490288.33, "paid": 965785.89, "encounters": 159}], "daily_trend": [{"date": "2026-01-01", "encounters": 203, "billed": 1925774.69, "paid": 1213688.25}, {"date": "2026-01-02", "encounters": 186, "billed": 1705394.58, "paid": 1000753.62}, {"date": "2026-01-03", "encounters": 195, "billed": 1783097.84, "paid": 1144722.49}, {"date": "2026-01-04", "encounters": 195, "billed": 1802535.29, "paid": 1053851.22}, {"date": "2026-01-05", "encounters": 232, "billed": 2225355.19, "paid": 1462878.41}, {"date": "2026-01-06", "encounters": 200, "billed": 1979416.32, "paid": 1269076.07}, {"date": "2026-01-07", "encounters": 187, "billed": 1715301.81, "paid": 959232.15}, {"date": "2026-01-08", "encounters": 187, "billed": 1808520.72, "paid": 1157830.08}, {"date": "2026-01-09", "encounters": 220, "billed": 2079192.64, "paid": 1315666.6}, {"date": "2026-01-10", "encounters": 172, "billed": 1601791.83, "paid": 958084.24}, {"date": "2026-01-11", "encounters": 210, "billed": 2083564.49, "paid": 1346630.89}, {"date": "2026-01-12", "encounters": 177, "billed": 1578061.47, "paid": 903435.4}, {"date": "2026-01-13", "encounters": 220, "billed": 2157637.76, "paid": 1326751.73}, {"date": "2026-01-14", "encounters": 198, "billed": 1900746.77, "paid": 1209478.95}, {"date": "2026-01-15", "encounters": 218, "billed": 2045790.35, "paid": 1225326.66}, {"date": "2026-01-16", "encounters": 12, "billed": 76419.88, "paid": 28025.25}, {"date": "2026-01-17", "encounters": 28, "billed": 207330.58, "paid": 80496.25}, {"date": "2026-01-18", "encounters": 26, "billed": 189321.2, "paid": 41270.42}, {"date": "2026-01-19", "encounters": 26, "billed": 189532.24, "paid": 37426.23}, {"date": "2026-01-20", "encounters": 28, "billed": 202163.85, "paid": 76552.87}], "by_specialty": [{"specialty": "ENT", "encounters": 478, "avg_min": 33.7}, {"specialty": "General Surgery", "encounters": 465, "avg_min": 33.7}, {"specialty": "Dermatology", "encounters": 453, "avg_min": 33.7}, {"specialty": "Internal Medicine", "encounters": 398, "avg_min": 33.0}, {"specialty": "Orthopedics", "encounters": 388, "avg_min": 35.7}, {"specialty": "Neurology", "encounters": 346, "avg_min": 34.3}, {"specialty": "Cardiology", "encounters": 303, "avg_min": 32.8}, {"specialty": "Pediatrics", "encounters": 289, "avg_min": 34.7}], "by_payer": [{"payer": "ICICI Lombard", "patients": 215, "billed": 6224347.8, "paid": 3849893.76}, {"payer": "Care Health", "patients": 208, "billed": 6042517.02, "paid": 3823719.7}, {"payer": "Star Health", "patients": 199, "billed": 5918475.35, "paid": 3617420.56}, {"payer": "HDFC Ergo", "patients": 209, "billed": 5890502.87, "paid": 3448856.04}, {"payer": "Self-Pay", "patients": 172, "billed": 5181106.46, "paid": 3071287.72}], "top_balances": [{"id": 937, "name": "Anika Sharma", "city": "Kolkata", "payer": "Self-Pay", "visits": 9, "billed": 111738.46, "outstanding": 79902.16}, {"id": 57, "name": "Kabir Joshi", "city": "Bengaluru", "payer": "Care Health", "visits": 5, "billed": 74611.01, "outstanding": 52297.02}, {"id": 98, "name": "Diya Gupta", "city": "Mumbai", "payer": "Self-Pay", "visits": 5, "billed": 63407.6, "outstanding": 51687.25}, {"id": 812, "name": "Arjun Mehta", "city": "Mumbai", "payer": "Star Health", "visits": 9, "billed": 92944.64, "outstanding": 49861.74}, {"id": 927, "name": "Vikram Rao", "city": "Kochi", "payer": "HDFC Ergo", "visits": 8, "billed": 86424.63, "outstanding": 49718.2}, {"id": 11, "name": "Arjun Singh", "city": "Mumbai", "payer": "HDFC Ergo", "visits": 4, "billed": 65184.71, "outstanding": 48441.86}, {"id": 414, "name": "Kabir Kapoor", "city": "Delhi", "payer": "Care Health", "visits": 10, "billed": 104820.77, "outstanding": 48038.77}, {"id": 446, "name": "Aditya Iyer", "city": "Bengaluru", "payer": "ICICI Lombard", "visits": 6, "billed": 53882.73, "outstanding": 47416.12}, {"id": 855, "name": "Vikram Das", "city": "Hyderabad", "payer": "Care Health", "visits": 5, "billed": 67252.13, "outstanding": 46718.31}, {"id": 166, "name": "Kabir Mehta", "city": "Jaipur", "payer": "Star Health", "visits": 6, "billed": 66536.53, "outstanding": 46230.12}]};
+const fmtNum = n => Number(n).toLocaleString("en-IN");
+const fmtCur = n => "₹" + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+
+const kpiItems = [
+  ["Clinics", fmtNum(DATA.kpi.clinics), "var(--accent)"],
+  ["Physicians", fmtNum(DATA.kpi.physicians), "var(--accent)"],
+  ["Patients", fmtNum(DATA.kpi.patients), "var(--text)"],
+  ["Encounters", fmtNum(DATA.kpi.encounters), "var(--text)"],
+  ["Total Billed", fmtCur(DATA.kpi.total_billed), "var(--amber)"],
+  ["Total Paid", fmtCur(DATA.kpi.total_paid), "var(--green)"],
+  ["Collection Rate", DATA.kpi.collection_pct + "%", "var(--green)"],
+  ["Outstanding", fmtCur(DATA.kpi.outstanding), "var(--rose)"],
+];
+document.getElementById("kpis").innerHTML = kpiItems.map(([label, val, color]) => `
+  <div class="kpi">
+    <div class="kpi-label">${label}</div>
+    <div class="kpi-value" style="color:${color}">${val}</div>
+  </div>`).join("");
+
+const baseOpts = {
+  responsive: true,
+  plugins: { legend: { labels: { color: "#d1d5db" } } },
+  scales: {
+    x: { ticks: { color: "#9ca3af" }, grid: { color: "#1f2937" } },
+    y: { ticks: { color: "#9ca3af" }, grid: { color: "#1f2937" } },
+  },
+};
+
+new Chart(document.getElementById("dailyChart"), {
+  type: "line",
+  data: {
+    labels: DATA.daily_trend.map(d => d.date),
+    datasets: [
+      { label: "Billed", data: DATA.daily_trend.map(d => d.billed), borderColor: "#fbbf24", backgroundColor: "rgba(251,191,36,0.12)", tension: 0.3, fill: true },
+      { label: "Paid", data: DATA.daily_trend.map(d => d.paid), borderColor: "#34d399", backgroundColor: "rgba(52,211,153,0.12)", tension: 0.3, fill: true },
+    ],
+  },
+  options: baseOpts,
+});
+
+new Chart(document.getElementById("clinicChart"), {
+  type: "bar",
+  data: {
+    labels: DATA.top_clinics.map(c => c.name),
+    datasets: [
+      { label: "Billed", data: DATA.top_clinics.map(c => c.billed), backgroundColor: "#38bdf8" },
+      { label: "Paid", data: DATA.top_clinics.map(c => c.paid), backgroundColor: "#34d399" },
+    ],
+  },
+  options: baseOpts,
+});
+
+new Chart(document.getElementById("specialtyChart"), {
+  type: "bar",
+  data: {
+    labels: DATA.by_specialty.map(s => s.specialty),
+    datasets: [{ label: "Encounters", data: DATA.by_specialty.map(s => s.encounters), backgroundColor: "#a78bfa" }],
+  },
+  options: { ...baseOpts, indexAxis: "y" },
+});
+
+new Chart(document.getElementById("payerChart"), {
+  type: "doughnut",
+  data: {
+    labels: DATA.by_payer.map(p => p.payer),
+    datasets: [{ data: DATA.by_payer.map(p => p.billed), backgroundColor: ["#38bdf8", "#34d399", "#fbbf24", "#a78bfa", "#fb7185"] }],
+  },
+  options: { responsive: true, plugins: { legend: { position: "right", labels: { color: "#d1d5db" } } } },
+});
+
+document.getElementById("balanceRows").innerHTML = DATA.top_balances.map(r => `
+  <tr>
+    <td>${r.id}</td>
+    <td>${r.name}</td>
+    <td>${r.city}</td>
+    <td>${r.payer}</td>
+    <td class="num">${r.visits}</td>
+    <td class="num">${fmtCur(r.billed)}</td>
+    <td class="num" style="color:var(--rose)">${fmtCur(r.outstanding)}</td>
+  </tr>`).join("");
+</script>
+</body>
+</html>
