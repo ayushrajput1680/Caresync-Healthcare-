@@ -1,0 +1,53 @@
+bundle:
+  name: medflow_lakehouse
+
+variables:
+  catalog_name:
+    default: medflow
+  s3_source_root:
+    default: s3://yt-data-pipeline-bronze-ap/medflow/raw
+  batch_name:
+    default: initial
+
+resources:
+  jobs:
+    medflow_e2e:
+      name: "[${bundle.target}] MedFlow Lakehouse E2E"
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: bronze_ingest
+          notebook_task:
+            notebook_path: ./notebooks/01_bronze_ingest.py
+            base_parameters:
+              catalog_name: ${var.catalog_name}
+              s3_source_root: ${var.s3_source_root}
+              batch_name: ${var.batch_name}
+        - task_key: silver_transform
+          depends_on:
+            - task_key: bronze_ingest
+          notebook_task:
+            notebook_path: ./notebooks/02_silver_transform.py
+            base_parameters:
+              catalog_name: ${var.catalog_name}
+              batch_name: ${var.batch_name}
+        - task_key: gold_models
+          depends_on:
+            - task_key: silver_transform
+          notebook_task:
+            notebook_path: ./notebooks/03_gold_models.py
+            base_parameters:
+              catalog_name: ${var.catalog_name}
+        - task_key: data_quality
+          depends_on:
+            - task_key: gold_models
+          notebook_task:
+            notebook_path: ./notebooks/04_data_quality.py
+            base_parameters:
+              catalog_name: ${var.catalog_name}
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://<your-workspace>.cloud.databricks.com

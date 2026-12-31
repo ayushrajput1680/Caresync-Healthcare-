@@ -1,0 +1,6 @@
+patient_id,first_name,last_name,date_of_birth,gender,city,state,primary_clinic_id,payer_name,updated_at
+1001,Riya,Deshmukh,1992-05-11,F,Pune,MH,4,Star Health,2026-01-20T18:00:00
+1002,Karan,Bhatia,1985-11-23,M,Delhi,DL,6,HDFC Ergo,2026-01-20T18:00:00
+1003,Tanvi,Subramanian,1998-03-04,F,Chennai,TN,5,Care Health,2026-01-20T18:00:00
+1,Aarav,Sharma,1990-02-14,M,Bengaluru,KA,2,ICICI Lombard,2026-01-20T18:00:00
+2,Priya,Nair,1988-09-09,F,Kochi,KL,10,Star Health,2026-01-20T18:00:00

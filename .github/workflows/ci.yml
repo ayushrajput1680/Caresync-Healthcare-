@@ -1,0 +1,30 @@
+name: MedFlow Lakehouse CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Check Databricks notebook syntax
+        run: python -m py_compile notebooks/*.py
+
+      - name: Generate synthetic batches & run E2E pipeline
+        run: |
+          python data_generator/generate_sample_data.py --batch initial
+          python data_generator/generate_sample_data.py --batch incremental
+          python local/run_local_pipeline.py --batch initial
+          python local/run_local_pipeline.py --batch incremental
+
+      - name: Run unit & integration tests
+        run: python -m unittest discover -s tests -v

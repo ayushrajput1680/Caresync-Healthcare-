@@ -1,0 +1,101 @@
+physician_id,full_name,specialty,clinic_id,is_active,updated_at
+1,Dr. Priya Nair,General Surgery,1,true,2026-01-15T09:00:00
+2,Dr. Aarav Menon,Dermatology,2,true,2026-01-15T09:00:00
+3,Dr. Diya Malhotra,Neurology,3,true,2026-01-15T09:00:00
+4,Dr. Siddharth Rao,ENT,4,true,2026-01-15T09:00:00
+5,Dr. Aditya Das,Cardiology,5,true,2026-01-15T09:00:00
+6,Dr. Priya Gupta,General Surgery,6,true,2026-01-15T09:00:00
+7,Dr. Kabir Gupta,Internal Medicine,7,true,2026-01-15T09:00:00
+8,Dr. Siddharth Rao,General Surgery,8,true,2026-01-15T09:00:00
+9,Dr. Sneha Verma,ENT,9,true,2026-01-15T09:00:00
+10,Dr. Arjun Nair,ENT,10,true,2026-01-15T09:00:00
+11,Dr. Arjun Malhotra,Neurology,11,true,2026-01-15T09:00:00
+12,Dr. Sneha Menon,Internal Medicine,12,true,2026-01-15T09:00:00
+13,Dr. Isha Iyer,Internal Medicine,13,true,2026-01-15T09:00:00
+14,Dr. Rohan Singh,General Surgery,14,true,2026-01-15T09:00:00
+15,Dr. Kabir Menon,Pediatrics,15,true,2026-01-15T09:00:00
+16,Dr. Rohan Kapoor,General Surgery,16,true,2026-01-15T09:00:00
+17,Dr. Meera Malhotra,Neurology,17,true,2026-01-15T09:00:00
+18,Dr. Arjun Malhotra,ENT,18,true,2026-01-15T09:00:00
+19,Dr. Diya Gupta,Neurology,19,true,2026-01-15T09:00:00
+20,Dr. Aarav Patel,Orthopedics,20,true,2026-01-15T09:00:00
+21,Dr. Vikram Menon,Dermatology,1,true,2026-01-15T09:00:00
+22,Dr. Diya Mehta,General Surgery,2,true,2026-01-15T09:00:00
+23,Dr. Vikram Menon,ENT,3,true,2026-01-15T09:00:00
+24,Dr. Vivaan Gupta,Dermatology,4,true,2026-01-15T09:00:00
+25,Dr. Vikram Nair,General Surgery,5,true,2026-01-15T09:00:00
+26,Dr. Meera Kapoor,Orthopedics,6,true,2026-01-15T09:00:00
+27,Dr. Sneha Menon,Cardiology,7,true,2026-01-15T09:00:00
+28,Dr. Meera Menon,Dermatology,8,true,2026-01-15T09:00:00
+29,Dr. Rohan Kulkarni,ENT,9,true,2026-01-15T09:00:00
+30,Dr. Kabir Kapoor,Internal Medicine,10,true,2026-01-15T09:00:00
+31,Dr. Aditya Sharma,General Surgery,11,true,2026-01-15T09:00:00
+32,Dr. Aditya Kulkarni,Pediatrics,12,true,2026-01-15T09:00:00
+33,Dr. Rohan Patel,Neurology,13,true,2026-01-15T09:00:00
+34,Dr. Siddharth Iyer,Internal Medicine,14,true,2026-01-15T09:00:00
+35,Dr. Rahul Menon,Orthopedics,15,true,2026-01-15T09:00:00
+36,Dr. Isha Menon,Orthopedics,16,true,2026-01-15T09:00:00
+37,Dr. Priya Verma,ENT,17,true,2026-01-15T09:00:00
+38,Dr. Anika Iyer,Neurology,18,true,2026-01-15T09:00:00
+39,Dr. Sneha Malhotra,Orthopedics,19,true,2026-01-15T09:00:00
+40,Dr. Diya Malhotra,Internal Medicine,20,true,2026-01-15T09:00:00
+41,Dr. Rohan Malhotra,Cardiology,1,true,2026-01-15T09:00:00
+42,Dr. Vivaan Rao,Dermatology,2,true,2026-01-15T09:00:00
+43,Dr. Aarav Sharma,General Surgery,3,true,2026-01-15T09:00:00
+44,Dr. Rahul Gupta,General Surgery,4,true,2026-01-15T09:00:00
+45,Dr. Rahul Nair,General Surgery,5,true,2026-01-15T09:00:00
+46,Dr. Vikram Reddy,Orthopedics,6,true,2026-01-15T09:00:00
+47,Dr. Diya Singh,Dermatology,7,true,2026-01-15T09:00:00
+48,Dr. Vikram Joshi,Cardiology,8,true,2026-01-15T09:00:00
+49,Dr. Neha Patel,Pediatrics,9,true,2026-01-15T09:00:00
+50,Dr. Anika Patel,Internal Medicine,10,true,2026-01-15T09:00:00
+51,Dr. Vikram Kulkarni,General Surgery,11,true,2026-01-15T09:00:00
+52,Dr. Aarav Iyer,Pediatrics,12,true,2026-01-15T09:00:00
+53,Dr. Kabir Reddy,Orthopedics,13,true,2026-01-15T09:00:00
+54,Dr. Neha Mehta,ENT,14,true,2026-01-15T09:00:00
+55,Dr. Sneha Verma,ENT,15,true,2026-01-15T09:00:00
+56,Dr. Priya Reddy,Dermatology,16,true,2026-01-15T09:00:00
+57,Dr. Anika Mehta,General Surgery,17,true,2026-01-15T09:00:00
+58,Dr. Arjun Singh,Neurology,18,true,2026-01-15T09:00:00
+59,Dr. Vikram Reddy,Dermatology,19,true,2026-01-15T09:00:00
+60,Dr. Arjun Kapoor,Cardiology,20,true,2026-01-15T09:00:00
+61,Dr. Meera Nair,Pediatrics,1,true,2026-01-15T09:00:00
+62,Dr. Isha Sharma,Cardiology,2,true,2026-01-15T09:00:00
+63,Dr. Vikram Das,ENT,3,true,2026-01-15T09:00:00
+64,Dr. Anika Sharma,Dermatology,4,true,2026-01-15T09:00:00
+65,Dr. Anika Rao,Pediatrics,5,true,2026-01-15T09:00:00
+66,Dr. Rohan Mehta,Pediatrics,6,true,2026-01-15T09:00:00
+67,Dr. Priya Mehta,Orthopedics,7,true,2026-01-15T09:00:00
+68,Dr. Rohan Mehta,Cardiology,8,true,2026-01-15T09:00:00
+69,Dr. Sneha Reddy,Cardiology,9,true,2026-01-15T09:00:00
+70,Dr. Vivaan Rao,Orthopedics,10,true,2026-01-15T09:00:00
+71,Dr. Rohan Das,Neurology,11,true,2026-01-15T09:00:00
+72,Dr. Aditya Gupta,Dermatology,12,true,2026-01-15T09:00:00
+73,Dr. Anika Mehta,Neurology,13,true,2026-01-15T09:00:00
+74,Dr. Aditya Sharma,ENT,14,true,2026-01-15T09:00:00
+75,Dr. Meera Singh,Internal Medicine,15,true,2026-01-15T09:00:00
+76,Dr. Vivaan Nair,Pediatrics,16,true,2026-01-15T09:00:00
+77,Dr. Aarav Gupta,Cardiology,17,true,2026-01-15T09:00:00
+78,Dr. Rohan Rao,Dermatology,18,true,2026-01-15T09:00:00
+79,Dr. Vikram Patel,ENT,19,true,2026-01-15T09:00:00
+80,Dr. Rahul Kulkarni,General Surgery,20,true,2026-01-15T09:00:00
+81,Dr. Sneha Nair,Dermatology,1,true,2026-01-15T09:00:00
+82,Dr. Meera Malhotra,Neurology,2,true,2026-01-15T09:00:00
+83,Dr. Siddharth Patel,ENT,3,true,2026-01-15T09:00:00
+84,Dr. Aarav Gupta,Dermatology,4,true,2026-01-15T09:00:00
+85,Dr. Priya Nair,Neurology,5,true,2026-01-15T09:00:00
+86,Dr. Sneha Das,Internal Medicine,6,true,2026-01-15T09:00:00
+87,Dr. Rahul Kulkarni,Internal Medicine,7,true,2026-01-15T09:00:00
+88,Dr. Rohan Reddy,Cardiology,8,true,2026-01-15T09:00:00
+89,Dr. Rohan Patel,Orthopedics,9,true,2026-01-15T09:00:00
+90,Dr. Siddharth Gupta,Internal Medicine,10,true,2026-01-15T09:00:00
+91,Dr. Sneha Iyer,Dermatology,11,true,2026-01-15T09:00:00
+92,Dr. Sneha Malhotra,ENT,12,true,2026-01-15T09:00:00
+93,Dr. Isha Singh,Pediatrics,13,true,2026-01-15T09:00:00
+94,Dr. Kabir Reddy,Internal Medicine,14,true,2026-01-15T09:00:00
+95,Dr. Neha Mehta,Orthopedics,15,true,2026-01-15T09:00:00
+96,Dr. Isha Sharma,Internal Medicine,16,true,2026-01-15T09:00:00
+97,Dr. Meera Menon,ENT,17,true,2026-01-15T09:00:00
+98,Dr. Meera Das,Orthopedics,18,true,2026-01-15T09:00:00
+99,Dr. Aditya Reddy,Internal Medicine,19,true,2026-01-15T09:00:00
+100,Dr. Meera Das,Dermatology,20,true,2026-01-15T09:00:00
