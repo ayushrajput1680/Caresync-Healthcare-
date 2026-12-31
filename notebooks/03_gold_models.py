@@ -1,17 +1,29 @@
 # Databricks notebook source
 # MAGIC %md
 # MAGIC # 03 — Gold Analytical Models
-# MAGIC Builds three business-ready Delta tables:
+# MAGIC Builds three business-ready Delta tables using **Databricks SQL** and logs execution metrics to `ops.pipeline_audit`:
 # MAGIC 1. `gold.clinic_revenue_daily`
 # MAGIC 2. `gold.patient_encounter_summary`
 # MAGIC 3. `gold.physician_utilization`
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalog_name", "medflow")
+dbutils.widgets.text("catalog_name", "workspace")
 catalog_name = dbutils.widgets.get("catalog_name").strip()
 
+# COMMAND ----------
+
+import uuid
+
+run_id = f"dbr-gold-{uuid.uuid4().hex[:8]}"
 spark.sql(f"CREATE SCHEMA IF NOT EXISTS {catalog_name}.gold")
+spark.sql(f"CREATE SCHEMA IF NOT EXISTS {catalog_name}.ops")
+
+def log_audit(table_name: str, rows: int, status: str) -> None:
+    spark.sql(f"""
+        INSERT INTO {catalog_name}.ops.pipeline_audit
+        VALUES ('{run_id}', 'GOLD', '{table_name}', 'FULL', {rows}, '{status}', current_timestamp())
+    """)
 
 # COMMAND ----------
 
@@ -85,4 +97,7 @@ LEFT JOIN {catalog_name}.silver.encounters e ON ph.physician_id = e.physician_id
 GROUP BY ph.physician_id, ph.full_name, ph.specialty, c.clinic_name
 """)
 
-print("Gold models built successfully.")
+for tbl in ("clinic_revenue_daily", "patient_encounter_summary", "physician_utilization"):
+    cnt = spark.table(f"{catalog_name}.gold.{tbl}").count()
+    log_audit(tbl, cnt, "SUCCESS")
+    print(f"[OK] gold.{tbl}: {cnt:,} rows")

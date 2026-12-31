@@ -10,7 +10,7 @@
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalog_name", "medflow")
+dbutils.widgets.text("catalog_name", "workspace")
 dbutils.widgets.text("batch_name", "initial")
 
 # COMMAND ----------

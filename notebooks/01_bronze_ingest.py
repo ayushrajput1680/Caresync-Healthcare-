@@ -8,8 +8,8 @@
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalog_name", "medflow")
-dbutils.widgets.text("s3_source_root", "s3://yt-data-pipeline-bronze-ap/medflow/raw")
+dbutils.widgets.text("catalog_name", "workspace")
+dbutils.widgets.text("s3_source_root", "/Volumes/workspace/raw/medflow_files")
 dbutils.widgets.text("batch_name", "initial")
 
 # COMMAND ----------
